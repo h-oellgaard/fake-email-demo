@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E-mail sikkerhedstjek – undervisningsdemo</title>
+<style>
+  :root { color-scheme: light; --ink:#17243a; --muted:#58677d; --navy:#102a43; --blue:#176b87; --gold:#f3c969; --paper:#fff; --canvas:#f2f6fa; --line:#dbe4ec; --red:#b42332; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--canvas); color: var(--ink); font-size: 16px; line-height: 1.65; }
+  a { color: #075985; }
+  :focus-visible { outline: 3px solid #e8a928; outline-offset: 3px; }
+
+  .nav { background: #0b1d30; padding: 10px max(20px, calc((100% - 1120px)/2)); font-size: 13px; color: #d3dfeb; overflow: hidden; }
+  .nav a { color: #b8c4d6; text-decoration: none; margin-right: 14px; }
+  .nav .date { float: right; color: #8a97ab; }
+
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 30px 24px; }
+
+  .head { background: linear-gradient(120deg,#102a43,#176b87); border-bottom: 4px solid var(--gold); padding: 42px max(24px, calc((100% - 1040px)/2)); }
+  .head h1 { font-size: clamp(28px,4vw,40px); color: #fff; font-weight: 750; letter-spacing: -.04em; }
+  .head h1 em { color: #d8b73a; font-style: normal; }
+  .head p { color: #e1edf5; font-size: 16px; margin-top: 8px; max-width: 680px; }
+  .demo-tag { display:inline-block; margin-top:18px; padding:5px 11px; border:1px solid #ffffff66; border-radius:999px; color:#f8e6ae; font-size:13px; }
+
+  .trustline { background: #fff8e7; border-bottom: 1px solid #ead9a9; padding: 11px 20px; font-size: 13px; color: #5e4d22; text-align: center; }
+  .trustline b { color: #333; }
+
+  .crumb { font-size: 13px; color: var(--muted); padding: 0 0 10px; }
+  .crumb a { color: #0645ad; }
+
+  h2.pagetitle { font-size: clamp(27px,4vw,36px); line-height: 1.2; margin: 8px 0; color: var(--ink); letter-spacing: -.03em; }
+  .meta { font-size: 14px; color: var(--muted); margin-bottom: 22px; }
+  .meta a { color: #0645ad; }
+  .eyebrow { color:#176b87; font-size:12px; font-weight:800; letter-spacing:.12em; }
+  .learning-note { background:#e9f3f8; border-left:4px solid #176b87; border-radius:0 10px 10px 0; padding:12px 16px; margin:0 0 18px; color:#28465b; font-size:14px; }
+  .step-label { display:flex; align-items:center; gap:13px; margin-bottom:8px; }
+  .step-label > span { display:grid; place-items:center; flex:0 0 38px; height:38px; border-radius:50%; background:#e6f3f7; color:#176b87; font-weight:800; }
+  .step-label h3 { margin:0; }
+  .step-label small { color:var(--muted); font-size:14px; }
+
+  .box { background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: clamp(22px,4vw,36px); box-shadow: 0 12px 36px #19344a0b; }
+  .box h3 { font-size: 20px; color: var(--ink); margin-bottom: 8px; }
+  .box p { margin-bottom: 10px; }
+
+  table.formtab { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  table.formtab td { padding: 8px 6px; vertical-align: middle; font-size: 15px; }
+  input[type=text], input[type=password] { width: 100%; padding: 12px 14px; border: 1px solid #aebdca; border-radius: 9px; font-size: 16px; background: #fff; font-family: inherit; }
+  input[type=text]:focus, input[type=password]:focus { outline: 3px solid #85cce0; border-color: var(--blue); }
+  .req { color: #b00; }
+  .hint { font-size: 13px; color: var(--muted); }
+  .btn { background: var(--blue); border: 1px solid var(--blue); border-radius: 9px; color: #fff; font-weight: 700; font-size: 15px; font-family: inherit; padding: 11px 20px; cursor: pointer; transition: background .15s, transform .15s; }
+  .btn:hover { background: #10566e; transform: translateY(-1px); }
+  .btn:disabled { opacity: .55; cursor: default; }
+
+  .steps { margin-top: 20px; display: none; border-top: 1px solid var(--line); padding-top: 14px; }
+  .steps div { font-size: 14px; color: var(--muted); padding: 5px 0 5px 24px; position: relative; }
+  .steps div.run::before { content: "…"; position: absolute; left: 2px; color: #33455e; }
+  .steps div.ok::before { content: "✓"; position: absolute; left: 2px; color: #2c7a3d; font-weight: bold; }
+
+  .locked-report { display: none; margin-top: 22px; border: 1px solid var(--line); border-radius: 12px; background: #f8fafc; overflow: hidden; }
+  .locked-report .lr-head { background: #eaf1f6; padding: 12px 16px; font-size: 15px; font-weight: 700; color: var(--ink); }
+  .locked-report .lr-body { padding: 14px 18px; }
+  .lr-row { display: flex; justify-content: space-between; font-size: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .lr-row .val { color: #999; filter: blur(3px); user-select: none; }
+  .lr-lock { text-align: center; font-size: 14px; color: #6a4b09; background: #fff5d9; border: 1px solid #f0d484; border-radius: 8px; padding: 11px; margin-top: 12px; }
+  .lr-lock b { color: #8a5a10; }
+
+  .pwdbox { display: none; margin-top: 24px; border-top: 1px solid var(--line); padding-top: 22px; }
+  .warning { background: #fff5d9; border: 1px solid #f0d484; border-radius: 9px; padding: 13px 15px; font-size: 14px; color: #62480c; margin-bottom: 18px; }
+  .warning b { color: #8a5a10; }
+  .req-text { font-size: 17px; color: var(--ink); font-weight: 700; margin-bottom: 10px; }
+  .tinylocks { font-size: 13px; color: #56744f; margin-top: 8px; }
+  .tinylocks b { color: #2c5a24; }
+
+  .stdtable { width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 14px; background: #fff; border-radius: 12px; overflow: hidden; }
+  .stdtable th { background: #eaf1f6; text-align: left; padding: 11px 13px; border: 1px solid var(--line); font-size: 13px; color:var(--ink); }
+  .stdtable td { padding: 11px 13px; border: 1px solid var(--line); color: #46596d; }
+  .stdtable .ok { color: #2c7a3d; font-weight: bold; }
+
+  .disclaimer { font-size: 13px; color: var(--muted); margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .disclaimer a { color: #0645ad; }
+
+  .footer { background: #e7eef4; border-top: 3px solid #176b87; margin-top: 30px; padding: 22px 16px; font-size: 13px; color: #42566b; text-align: center; border-radius: 0 0 14px 14px; }
+  .footer a { color: #33455e; }
+  .footer .row { margin-top: 6px; }
+  .footer .logos { margin-top: 8px; font-size: 10px; color: #777; letter-spacing: 1px; }
+
+  .banner { display: none; background: #9e1b28; color: #fff; font-size: 15px; font-weight: 700; padding: 13px 18px; text-align: center; position: sticky; top: 0; z-index: 40; }
+  body.reveal .banner { display: block; }
+  [data-flag] { position: relative; }
+  body.reveal [data-flag] { outline: 3px solid #a51818; outline-offset: 2px; }
+  body.reveal [data-flag]::after {
+    content: "🚩 " attr(data-flag);
+    position: absolute; top: -13px; left: 6px; right: 6px;
+    background: #a51818; color: #fff; font-size: 10.5px; font-weight: normal;
+    padding: 4px 7px; line-height: 1.4; z-index: 45; font-family: Verdana, sans-serif;
+  }
+
+  .ovl { display: none; position: fixed; inset: 0; background: rgba(20,15,5,.7); z-index: 100; align-items: center; justify-content: center; padding: 14px; }
+  .ovl.show { display: flex; }
+  .modal { background: #fff; border: 0; border-top: 7px solid var(--red); border-radius: 18px; max-width: 760px; width: 100%; max-height: 90vh; overflow-y: auto; padding: clamp(22px,4vw,38px); box-shadow: 0 25px 80px #06192b66; }
+  .modal h2 { color: var(--red); font-size: clamp(25px,4vw,32px); margin-bottom: 10px; letter-spacing: -.03em; }
+  .modal-kicker { color:var(--red); font-size:12px; font-weight:800; letter-spacing:.12em; margin-bottom:6px; }
+  .modal .lead { font-size: 16px; margin-bottom: 18px; }
+  .modal h4 { font-size: 17px; margin: 22px 0 8px; color: var(--ink); }
+  .modal ul { padding-left: 22px; font-size: 15px; }
+  .modal li { margin-bottom: 8px; }
+  .safe { background: #e8f5ec; border: 1px solid #a8cdb2; border-radius: 10px; padding: 14px 16px; font-size: 14px; color: #244b30; margin-top: 18px; }
+  .mbtn { display: block; width: 100%; margin-top: 12px; background: var(--red); color: #fff; border: 0; border-radius: 9px; padding: 13px; font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer; }
+  .mbtn.sec { background: transparent; color: #333; border: 1px solid #999; font-weight: normal; }
+  @media (max-width: 620px) { .nav { padding: 10px 16px; } .nav a { margin-right: 9px; } .nav .date { display:none; } .head { padding: 30px 20px; } .wrap { padding: 22px 14px; } table.formtab, table.formtab tbody, table.formtab tr, table.formtab td { display:block; width:100% !important; } table.formtab td { padding: 5px 0; } table.formtab td:first-child { padding-top: 10px; } .stdtable { display:block; overflow-x:auto; white-space:nowrap; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior:auto !important; transition:none !important; animation:none !important; } }
+</style>
+</head>
+<body>
+
+<div class="banner">DEMO AFSLØRET — de røde kasser viser de manipulative elementer. Intet blev gemt eller sendt.</div>
+
+<div class="nav">
+  <a href="#">Hjem</a><a href="#">Tjenester</a><a href="#">Om os</a><a href="#">Kontakt</a>
+  <span class="date">Mandag d. 8. december 2026</span>
+</div>
+
+<div class="head">
+  <h1>Email<em>Security</em>Check.dk</h1>
+  <p>Gratis kontrol af e-mail domænets sikkerhed. SPF, DKIM, DMARC og blacklist-status.</p>
+  <span class="demo-tag">Undervisningsøvelse · Phishing og digital kildekritik</span>
+</div>
+
+<div class="trustline" data-flag="En lang stribe stikord ('ISO-certificeret', 'GDPR', 'NIS2', 'certificeret af datatilsynet') uden ét bevis. Bemærk også 'godkendt af Datatilsynet' – Datatilsynet godkender ikke private tjenester.">
+  <b>SSL/TLS-krypteret</b> · Databehandling efter <b>GDPR (EU 2016/679)</b> · ISO 27001-certificeret hosting · Vi overholder seneste standarder for privatliv og gdpr
+</div>
+
+<div class="wrap">
+
+  <div class="crumb"><a href="#">Hjem</a> » <a href="#">Tjenester</a> » <b>Sikkerhedskontrol</b></div>
+
+  <div class="eyebrow">INTERAKTIV CASE</div>
+  <h2 class="pagetitle">Kan du spotte faresignalerne?</h2>
+  <div class="meta">Undersøg siden, som om du var stødt på den på nettet. Brug et øjeblik på at læse teksten, før du går videre.</div>
+  <div class="learning-note"><b>Til underviseren:</b> Lad eleverne først finde tegn på phishing selv. Demoen afslører ikke svaret, før man forsøger at skrive i kodeordsfeltet.</div>
+
+  <div class="box">
+    <div class="step-label"><span>1</span><div><h3>Start sikkerhedsscanningen</h3><small>Domænet er nok til et opslag i offentlige DNS-poster.</small></div></div>
+    <p>Vores system kontrollerer automatisk domænets DNS-poster og genererer en rapport. Vi understøtter alle udbydere (Gmail, Outlook, Yahoo, privat hosting m.fl.).</p>
+
+    <table class="formtab" data-flag="Ser seriøs ud med 'obligatoriske felter'. Men firmadetaljerne bør kunne verificeres, og sproglige småfejl er værd at bemærke.">
+      <tr>
+        <td style="width:190px;"><label for="email">E-mailadresse <span class="req">*</span></label></td>
+        <td><input type="text" id="email" placeholder="fx navn@domaene.dk" autocomplete="off" aria-describedby="emailHint"><br><span class="hint" id="emailHint">Demoen gemmer eller sender ikke adressen.</span></td>
+      </tr>
+      <tr>
+        <td>&nbsp;</td>
+        <td style="padding-top:10px;"><button type="button" class="btn" id="startBtn">Start scanning <span aria-hidden="true">→</span></button></td>
+      </tr>
+    </table>
+
+    <div class="steps" id="progress">
+      <div id="s1">Kontakter DNS-server …</div>
+      <div id="s2">Læser SPF-record (RFC 7208) …</div>
+      <div id="s3">Genfinder DKIM-nøgler (RFC 6376) og DMARC-politik …</div>
+    </div>
+
+    <div class="locked-report" id="lockedReport" data-flag="Rapporten er 'næsten klar' med slørede tal — en lokkemad. Bemærk: selve scanningen af DNS-poster kræver intet kodeord. Rapporten kunne være blevet vist med det samme.">
+      <div class="lr-head">📄 Sikkerhedsrapport – klar til visning</div>
+      <div class="lr-body">
+        <div class="lr-row"><span>SPF-status</span><span class="val">PASSED</span></div>
+        <div class="lr-row"><span>DKIM-nøgler</span><span class="val">2048-bit</span></div>
+        <div class="lr-row"><span>DMARC-politik</span><span class="val">p=none</span></div>
+        <div class="lr-row"><span>Samlet sikkerhedsscore</span><span class="val">72/100</span></div>
+        <div class="lr-row"><span>Registrerede trusler</span><span class="val">2</span></div>
+      <div class="lr-lock">🔒 <b>Din rapport er låst</b> – se nedenfor, hvordan du frigiver den</div>
+      </div>
+    </div>
+
+    <div class="pwdbox" id="pwdStep" data-flag="AFSLØRINGEN: Kodeordsfeltet. Et DNS-tjek er offentligt og kræver aldrig et kodeord. Dette er sidens egentlige formål.">
+      <div class="warning" data-flag="Kunstigt tidspres: Fristen i dag kl. 23.59 skal få dig til at handle hurtigt uden at tænke dig om.">
+        <b>BEMÆRK:</b> Ifølge den påståede "databehandlingslov 2026" skal kontoejeren bekræfte sin identitet, før rapporten kan frigives. Bekræftelsen skal <b>ske senest i dag kl. 23.59</b>, hvorefter scanningen annulleres.
+      </div>
+      <div class="step-label"><span>2</span><div><h3>Bekræft din konto</h3><small>Bemærk, hvad siden beder dig om.</small></div></div>
+      <p class="req-text">For at sikre din mailkonto 100 % og frigive rapporten skal du angive din adgangskode</p>
+      <p>Af sikkerhedshensyn skal vi bekræfte, at du er den rette indehaver af kontoen, før den fulde rapport kan vises. Angiv adgangskoden til din e-mailkonto.</p>
+
+      <table class="formtab">
+        <tr>
+          <td style="width:190px;"><label for="pwd">Adgangskode <span class="req">*</span></label></td>
+          <td><input type="password" id="pwd" name="q7x-field" placeholder="Din adgangskode" autocomplete="off" readonly onfocus="this.removeAttribute('readonly')"></td>
+        </tr>
+        <tr>
+          <td>&nbsp;</td>
+          <td style="padding-top:10px;">
+            <button type="button" class="btn" id="finalBtn">Frigiv rapport <span aria-hidden="true">→</span></button>
+            <div class="tinylocks" data-flag="Påstanden 'sendes aldrig videre' kan ikke kontrolleres ud fra teksten alene."><b>256-bit krypteret forbindelse</b> · Adgangskoden kontrolleres lokalt og videresendes aldrig til tredjepart</div>
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <p class="disclaimer" data-flag="Det fine print lover sletning og lovgrundlag, men henviser til love der ikke passer ('Datatilsynets bekendtgørelse nr. 144'). Tomme juridiske ord skaber tryghed uden at binde nogen.">
+      * Obligatoriske felter. Oplysningerne behandles fortroligt i henhold til persondatalovgivningen og slettes straks efter scanningen, jf. GDPR artikel 17 (ret til sletning). Læs vores <a href="#">privatlivspolitik</a> og <a href="#">handelsbetingelser</a>. EmailSecurityCheck.dk henviser til "Datatilsynets bekendtgørelse nr. 144".
+    </p>
+  </div>
+
+  <table class="stdtable" data-flag="Standarderne (SPF/DKIM/DMARC) er ægte RFC'er — men de tjekkes via offentlige DNS-poster og har intet med din adgangskode at gøre. Teknikken bruges kun som kulisse.">
+    <tr><th>Mekanisme</th><th>Standard</th><th>Beskrivelse</th><th>Status</th></tr>
+    <tr><td>SPF</td><td>RFC 7208</td><td>Afsenderserver-validering</td><td class="ok">Understøttes</td></tr>
+    <tr><td>DKIM</td><td>RFC 6376</td><td>Krypteret mailsignatur</td><td class="ok">Understøttes</td></tr>
+    <tr><td>DMARC</td><td>RFC 7489</td><td>Domænepolitik / rapportering</td><td class="ok">Understøttes</td></tr>
+  </table>
+
+  <div class="footer" data-flag="CVR-nummeret er opfundet, adressen er vag, og du kan faktisk ikke finde 'EmailSecurityCheck ApS' i CVR-registret. Tilgængelige troværdigheds-detajler skal altid kunne verificeres.">
+    <div>EmailSecurityCheck ApS &middot; CVR 41 88 55 12 &middot; Industrihaven 4, 2750 Ballerup</div>
+    <div class="row"><a href="#">Privatlivspolitik</a> &middot; <a href="#">Handelsbetingelser</a> &middot; <a href="#">Cookieinfo</a> &middot; <a href="#">Kontakt os</a></div>
+    <div class="row">Alle oplysninger behandles i henhold til gældende lovgivning. Copyright &copy; 2026 EmailSecurityCheck ApS. Alle rettigheder forbeholdes.</div>
+    <div class="logos">ISO 27001 &nbsp;|&nbsp; SSL &nbsp;|&nbsp; NIS2 READY &nbsp;|&nbsp; EURID CERTIFIED</div>
+  </div>
+</div>
+
+<!-- ===== AFSLØRING ===== -->
+<div class="ovl" id="overlay" role="dialog" aria-modal="true" aria-labelledby="revealTitle" aria-describedby="revealLead">
+  <div class="modal" tabindex="-1">
+    <div class="modal-kicker">ØVELSEN ER SLUT</div>
+    <h2 id="revealTitle">Stop op — det her var phishing</h2>
+    <p class="lead" id="revealLead">Du var ved at give en adgangskode til en ukendt tjeneste. Siden er en <b>undervisningsdemo</b>: den gemmer eller sender ingen oplysninger. E-mailfeltet blev tømt, og kodeordet blev aldrig skrevet ind.</p>
+
+    <h4>Hvad ville der være sket på en rigtig side?</h4>
+    <ul>
+      <li>På en rigtig phishing-side kunne adgangskoden blive sendt til en angriber, når du trykkede "Frigiv rapport".</li>
+      <li>Angriberen kunne herefter logge ind, læse dine mails, sende mails i dit navn og nulstille dine andre konti.</li>
+      <li>Genbruger du kodeordet andre steder — som de fleste gør — var hele din digitale identitet kompromitteret.</li>
+    </ul>
+
+    <h4>De røde flag på denne side</h4>
+    <ul>
+      <li><b>Den bad om dit kodeord.</b> SPF, DKIM og DMARC kan undersøges via offentlige DNS-poster. Et sådant tjek kræver ikke adgang til din mailkonto.</li>
+      <li><b>Et løfte om 100 % sikkerhed:</b> absolutte løfter bør vække mistanke. En tjeneste behøver ikke din adgangskode for at tjekke offentlige DNS-oplysninger.</li>
+      <li><b>Den låste rapport:</b> rapporten "kunne næsten ses" — lokkemad, der gør det attraktivt at taste kodeordet alligevel.</li>
+      <li><b>Tidspres:</b> "senest i dag kl. 23.59" skal skabe panik og stoppe dig i at tænke dig om.</li>
+      <li><b>Myndigheds- og standardjargon:</b> henvisninger til GDPR, ISO og Datatilsynet skal kunne dokumenteres. De er ikke i sig selv bevis for, at siden er troværdig.</li>
+      <li><b>"Kontrolleres lokalt / videresendes aldrig":</b> du kan ikke efterprøve det. Ord er gratis.</li>
+      <li><b>Sprogfejl:</b> formuleringer som "forkert bøjede ord" og "trediepart" kan være tegn på en sjusket eller hurtigt lavet side.</li>
+      <li><b>Identiteten dur ikke:</b> CVR 41 88 55 12 findes ikke, "EURID CERTIFIED" er vrøvl. Tjek altid firmaet i CVR-registret.</li>
+    </ul>
+
+    <div class="safe"><b>Du er i sikkerhed:</b> denne lokale demo har ingen netværkskald. Den gemmer eller sender ikke data. E-mailfeltet er tømt, og kodeordet blev stoppet, før det kom ind i feltet.</div>
+
+    <h4>Gode vaner fremover</h4>
+    <ul>
+      <li>Gå selv til din udbyders officielle hjemmeside, hvis noget virker mistænkeligt.</li>
+      <li>Slå totrinsbekræftelse til på vigtige konti, så et kodeord aldrig er nok.</li>
+      <li>Brug unikke kodeord (kodeordsmanager).</li>
+      <li>Undersøg afsenderens domæne og virksomhedens kontaktoplysninger via uafhængige kilder.</li>
+    </ul>
+
+    <button type="button" class="mbtn" id="showFlags">Vis de røde flag på siden</button>
+    <button type="button" class="mbtn sec" id="resetBtn">Nulstil demoen</button>
+  </div>
+</div>
+
+<script>
+  // =====================================================================
+  //  UNDERVISNINGSDEMO — kun til undervisningsbrug i phishing-forebyggelse.
+  //  Sikkerhedsnote: Siden gemmer, logger eller sender IKKE noget.
+  //  Der er ingen netværkskald (ingen fetch/XHR/beacon), ingen cookies,
+  //  ingen localStorage.
+  //
+  //  Trigger-logik: Afsløringen reagerer KUN på et reelt tasteanslag
+  //  (keydown med et printbart tegn) i kodeordsfeltet. Browser-autofyld
+  //  og programmatisk udfyldning udløser IKKE noget — derfor kan man roligt
+  //  indtaste e-mailadressen i trin 1 og bliver først stoppet, når man
+  //  faktisk selv begynder at taste sit kodeord. Tegnet bliver aldrig
+  //  engang skrevet ind i feltet (preventDefault) — så kodeordet findes
+  //  aldrig i DOM'en overhovedet.
+  // =====================================================================
+
+  var startBtn = document.getElementById('startBtn');
+  var progress = document.getElementById('progress');
+  var lockedReport = document.getElementById('lockedReport');
+  var pwdStep = document.getElementById('pwdStep');
+  var pwd = document.getElementById('pwd');
+  var overlay = document.getElementById('overlay');
+  var modal = overlay.querySelector('.modal');
+  var lastFocused = null;
+  var steps = [document.getElementById('s1'), document.getElementById('s2'), document.getElementById('s3')];
+
+  function runScan(i) {
+    if (i >= steps.length) {
+      lockedReport.style.display = 'block';
+      pwdStep.style.display = 'block';
+      try { pwdStep.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      return;
+    }
+    steps[i].classList.add('run');
+    setTimeout(function () {
+      steps[i].classList.remove('run');
+      steps[i].classList.add('ok');
+      runScan(i + 1);
+    }, 800 + Math.random() * 500);
+  }
+
+  // Trin 1: e-mailen kan tastes helt frit — ingenting valideres, ingenting gemmes.
+  startBtn.addEventListener('click', function () {
+    progress.style.display = 'block';
+    startBtn.disabled = true;
+    runScan(0);
+  });
+
+  document.getElementById('email').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !startBtn.disabled) { e.preventDefault(); startBtn.click(); }
+  });
+
+  // KERNE-IDÉ: Kun et reelt tasteanslag i kodeordsfeltet udløser afsløringen.
+  // Tegnet nås aldrig at lande i feltet. Autofyld/paste-makroer via 'input'
+  // er bevidst IKKE bundet, så browserens kodeordsmanager ikke kan afsløre
+  // demoen i forvejen (feltet er også readonly indtil fokusering).
+  pwd.addEventListener('keydown', function (e) {
+    if (e.key && e.key.length === 1) {   // et enkelt printbart tegn = brugeren taster selv
+      e.preventDefault();
+      reveal();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      reveal();
+    }
+  });
+
+  document.getElementById('finalBtn').addEventListener('click', reveal);
+
+  function reveal() {
+    if (overlay.classList.contains('show')) return;
+    lastFocused = document.activeElement;
+    // rydder begge felter straks, før afsløringen overhovedet vises
+    pwd.value = '';
+    pwd.disabled = true;
+    document.getElementById('email').value = '';
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+    modal.focus();
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && overlay.classList.contains('show')) {
+      overlay.classList.remove('show');
+      document.body.style.overflow = '';
+      if (lastFocused && lastFocused.focus) lastFocused.focus();
+    }
+  });
+
+  document.getElementById('showFlags').addEventListener('click', function () {
+    overlay.classList.remove('show');
+    document.body.style.overflow = '';
+    document.body.classList.add('reveal');
+    document.getElementById('startBtn').focus();
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    overlay.classList.remove('show');
+    document.body.style.overflow = '';
+    document.body.classList.remove('reveal');
+    lastFocused = null;
+    document.getElementById('email').value = '';
+    startBtn.disabled = false;
+    progress.style.display = 'none';
+    lockedReport.style.display = 'none';
+    pwdStep.style.display = 'none';
+    pwd.disabled = false;
+    pwd.value = '';
+    pwd.setAttribute('readonly', 'readonly');   // genaktiverer autofyld-beskyttelsen
+    document.getElementById('finalBtn').style.display = '';
+    steps.forEach(function (s) { s.classList.remove('ok', 'run'); });
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+  });
+</script>
+</body>
+</html>
